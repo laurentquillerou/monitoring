@@ -1,0 +1,23 @@
+modules:
+  # ICMP ping
+  icmp_ping:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: ip4
+
+  # TCP check on port 22 (SSH banner)
+  tcp_ssh:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      preferred_ip_protocol: ip4
+      # Optionally validate SSH banner
+      query_response:
+        - expect: "^SSH-"
+
+  tcp_https:
+    prober: tcp
+    timeout: 2s
+    tcp:
+      preferred_ip_protocol: ip4

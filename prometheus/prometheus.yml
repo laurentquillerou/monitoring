@@ -1,0 +1,56 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  # Self-monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: "blackbox"
+    static_configs:
+      - targets: ["blackbox-exporter:9115"]
+
+  # ICMP Ping probes
+  - job_name: "ping"
+    metrics_path: /probe
+    params:
+      module: [icmp_ping]
+    static_configs:
+      - targets:
+          - www.swisscom.ch
+          - www.orange.fr
+        labels:
+          group: "ISP"
+    relabel_configs:
+      # Preserve original target as "instance"
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      # Route all probes through blackbox-exporter
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # SSH TCP probes
+  - job_name: "https"
+    metrics_path: /probe
+    params:
+      module: [tcp_https]
+    static_configs:
+      - targets:
+          - www.swisscom.ch:443
+          - www.orange.fr:443
+        labels:
+          group: "ISP"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        # Strip the :22 for a clean instance label
+        regex: "^([^:]+).*"
+        target_label: instance
+        replacement: "${1}"
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
